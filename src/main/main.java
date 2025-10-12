@@ -1,153 +1,166 @@
 /*
- * To change this license header, choose License Headers in Project Properties.
- * To change this template file, choose Tools | Templates
- * and open the template in the editor.
+ * Moto Dealer Login and Registration System
+ * With Admin Approval and 3 Login Attempts
  */
 package main;
 
 import config.config;
 import java.util.Scanner;
 
-/**
- *
- * @author ashla
- */
 public class main {
-    
-    
 
-    
-    public static void viewCitizens() {  //5. dri nga part mao ni katong ma view after nimo input mga customer nimo
-        // makita ra gihapon ni sa google colab. ubos sa naka butang nga VIEW METHOD
-        String votersQuery = "SELECT * FROM tbl_users";
-        String[] votersHeaders = {"ID", "FirstName", "LastName", "Email", "ContactNumber", "Address"}; 
-        String[] votersColumns = {"u_id", "u_firstname", "u_lastname", "u_email", "u_number", "u_address"};
-        
-        config conf = new config(); //6. lahi og decleration dri. sa ubos ani. config db manto. kini is config conf. dapat lahi ni sila
-        conf.viewRecords(votersQuery, votersHeaders, votersColumns);
+    public static void viewUser() {
+        String userQuery = "SELECT * FROM tbl_users";
+        String[] userHeaders = {"ID", "Name", "Email", "Address", "Contact Number", "Role", "Password", "Status"};
+        String[] userColumns = {"u_id", "u_name", "u_email", "u_address", "u_contact", "u_role", "u_password", "u_status"};
+        config conf = new config();
+        conf.viewRecords(userQuery, userHeaders, userColumns);
     }
+
     public static void main(String[] args) {
         Scanner sc = new Scanner(System.in);
-        
-        config db = new config(); 
-        db.connectDB();  // 1. mao ni katong first i copy nimo then i paste sa config nga aron maka connect kasa SQLITE or sa DATABASE
+        config db = new config();
+        db.connectDB();
+        int cont;
 
-        
-        // 2.dri nga part is gi creatan tikag username and password. Naa ni attempts if ang user--
-        // daghan og attempts naay counting if maabot nag 3 mo exit ang system.
-        String useradmin = "micky";
-        int passadmin = 112233;
-
-        boolean logged = false;
-        int att = 0;
-
-        System.out.println("WELCOME TO CATERING BOOKING SYSTEM");
-        System.out.println("--------PLEASE LOG IN FIRST--------");
-        System.out.println("");
-        while (att < 3 && !logged) {
-
-            System.out.print("Enter Admin Username: ");
-            String admin = sc.next();
-
-            System.out.print("Enter Admin Password: ");
-            int pass = sc.nextInt();
-
-            if (useradmin.equals(admin) && passadmin == pass) {
-                System.out.println("LOG IN SUCCESS");
-                logged = true;
-
-            } else {
-                att++;
-                int remain = 3 - att;
-
-                if (remain > 0) {
-                    System.out.println("INVALID USERNAME OR PASSWORD. ATTEMPTS LEFT: " + remain);
-
-                } else {
-                    System.out.println("TOO MANY ATTEMPTS EXITING SYSTEM");
-                    return;
-
-                }
-
-            }
-        }
-        
-        int con;
-         do {
-            System.out.println("WELCOME TO CATERING BOOKIGN SYSTEM");
-            System.out.println("------------------------------------------------");
-            System.out.println("1. ADD COSTUMER");
-            System.out.println("2. VIEW CUSTOMER");
-            System.out.println("3. UPDATE CUSTOMER");
-            System.out.println("4. DELETE CUSTOMER");
-            System.out.println("5. EXIT");
-            System.out.println("------------------------------------------------");
-            System.out.print("ENTER YOUR CHOICE FROM (1-4): ");
+        do {
+            System.out.println("====================================");
+            System.out.println("     WELCOME TO CATERING BOOKING SYSTEM  ");
+            System.out.println("====================================");
+            System.out.println("1. Log in");
+            System.out.println("2. Register");
+            System.out.println("3. Exit");
+            System.out.print("Enter Your Choice: ");
             int choice = sc.nextInt();
 
             switch (choice) {
-               
-            case 1:
-                    //3. if mahibong ka walay ENTER ID gi auto increment ra nako which means--
-                   // mo hatag ra siya og ID. Makita ra nimo sa SQLITEstudio or sa DATABASE 
-                
-                    System.out.print("ENTER FIRST NAME: ");
-                    String first = sc.next();
-                    System.out.print("ENTER LAST NAME: ");
-                    String last = sc.next();
-                    System.out.print("ENTER EMAIL: ");
+                case 1: // LOGIN
+                    System.out.print("Enter User Email: ");
+                    String ema = sc.next();
+                    System.out.print("Enter Password: ");
+                    String pas = sc.next();
+
+                    int att = 0;
+                    boolean logged = false;
+
+                    while (att < 3) {
+                        String qry = "SELECT * FROM tbl_users WHERE u_email = ? AND u_password = ?";
+                        java.util.List<java.util.Map<String, Object>> result = db.fetchRecords(qry, ema, pas);
+
+                        if (result.isEmpty()) {
+                            att++;
+                            int remain = 3 - att;
+                            if (remain > 0) {
+                                System.out.println("INVALID CREDENTIALS. ATTEMPTS LEFT: " + remain);
+                                System.out.print("Enter User Email: ");
+                                ema = sc.next();
+                                System.out.print("Enter Password: ");
+                                pas = sc.next();
+                            } else {
+                                System.out.println("TOO MANY ATTEMPTS. EXITING SYSTEM...");
+                                return;
+                            }
+                        } else {
+                            java.util.Map<String, Object> user = result.get(0);
+                            String stat = user.get("u_status").toString();
+                            String role = user.get("u_role").toString();
+
+                            if (stat.equalsIgnoreCase("Pending")) {
+                                System.out.println("Account is Pending. Please wait for Admin Approval!");
+                                break;
+                            } else {
+                                System.out.println("LOGIN SUCCESS!");
+                                logged = true;
+
+                                if (role.equalsIgnoreCase("Admin")) {
+                                    System.out.println("\n===== Admin DASHBOARD =====");
+                                    System.out.println("Welcome Admin!");
+                                    System.out.println("1. Approve User Accounts");
+                                    System.out.print("Enter your Choice: ");
+                                    int respo = sc.nextInt();
+
+                                    switch (respo) {
+                                     
+
+                                        case 1:
+                                            viewUser();
+                                            System.out.print("Enter ID to Approve: ");
+                                            int ids = sc.nextInt();
+                                            String sql = "UPDATE tbl_users SET u_status = ? WHERE u_id = ?";
+                                            db.updateRecord(sql, "Approved", ids);
+                                            System.out.println("Account Approved!");
+                                            break;
+
+                                        default:
+                                            System.out.println("Invalid choice!");
+                                    }
+
+                                } else if (role.equalsIgnoreCase("Customer")) {
+                                    System.out.println("\n===== STAFF DASHBOARD =====");
+                                    System.out.println("Welcome STAFF!");
+                                    System.out.println("1");
+                                }
+                                break;
+                            }
+                        }
+                    }
+                    break;
+
+                case 2: // REGISTER
+                    System.out.print("Enter Name: ");
+                    String name = sc.next();
+                    System.out.print("Enter Email: ");
                     String email = sc.next();
-                    System.out.print("ENTER CONTACT NUMBER: ");
-                   int contact = sc.nextInt();
-                    System.out.print("ENTER ADDRESS: ");
+
+                    // Check if email already exists
+                    while (true) {
+                        String qry = "SELECT * FROM tbl_users WHERE u_email = ?";
+                        java.util.List<java.util.Map<String, Object>> result = db.fetchRecords(qry, email);
+
+                        if (result.isEmpty()) {
+                            break;
+                        } else {
+                            System.out.print("Email already exists, Enter another Email: ");
+                            email = sc.next();
+                        }
+                    }
+
+                    System.out.print("Enter Contact Number: ");
+                    String contact = sc.next();
+                    System.out.print("Enter Address: ");
                     String address = sc.next();
 
-                    String sql = "INSERT INTO tbl_users(u_firstname, u_lastname, u_email, u_number, u_address)VALUES(?,?,?,?,?)";
+                    System.out.print("Enter Role (1 - Admin / 2 - Staff): ");
+                    int type = sc.nextInt();
+                    while (type > 2 || type < 1) {
+                        System.out.print("Invalid, choose between 1 & 2 only: ");
+                        type = sc.nextInt();
+                    }
 
-                    db.addRecord(sql, first, last, email, contact, address); //4. mao ni katong ika duha nga i copy nimo then i paste sa config.
+                    String role = (type == 1) ? "Admin" : "Staff";
+
+                    System.out.print("Enter Password: ");
+                    String pass = sc.next();
+
+                    String sql = "INSERT INTO tbl_users(u_name, u_email, u_address, u_contact, u_role, u_password, u_status) VALUES (?, ?, ?, ?, ?, ?, ?)";
+                    db.addRecord(sql, name, email, address, contact, role, pass, "Pending");
+
+                    System.out.println("Registration Successful!.");
                     break;
 
-                case 2:
-
-                    viewCitizens();
-
-                    break;
                 case 3:
-                    viewCitizens();
-                    
-                    System.out.print("ENTER ID to UPDATE: ");
-                    int id = sc.nextInt();
-                    System.out.print("ENTER NEW FIRST NAME: ");
-                    first = sc.next();
-                    System.out.print("ENTER NEW LAST NAME: ");
-                     last = sc.next();
-                    System.out.print("ENTER NEW EMAIL: ");
-                     email = sc.next();
-                    System.out.print("ENTER NEW CONTACT NUMBER: ");
-                   contact = sc.nextInt();
-                    System.out.print("ENTER NEW ADDRESS: ");
-                     address = sc.next();
-
-                    String qry = "UPDATE tbl_users SET u_firstname = ?, u_lastname = ?, u_email = ?, u_number = ?, u_address = ? WHERE u_id = ?";
-
-                    db.updateRecord(qry, first, last, email, contact, address, id); //7. mao ni ika tulo i copy then paste nimo sa config
+                    System.exit(0);
                     break;
-                case 4:
 
-                    viewCitizens();
-                    System.out.print("Enter ID to DELETE:");
-                    id = sc.nextInt();
-                    qry = "DELETE FROM tbl_users WHERE u_id = ?";
-                    db.deleteRecord(qry, id); //8. mao ni  upat na i copy then paste nimo sa config
+                default:
+                    System.out.println("Invalid choice.");
             }
 
-            System.out.print("\nDo you want to continue (1 = Yes / 0 = No): ");
-            con = sc.nextInt();
+            System.out.print("Do you want to continue? (Y/N): ");
+            cont = sc.next().charAt(0);
 
-        } while (con == 1);
+        } while (cont == 'Y' || cont == 'y');
 
-        System.out.println("Thank you for using the system!");
-        sc.close();
+        System.out.println("Thank you! Program ended.");
     }
-
 }
