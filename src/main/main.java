@@ -95,7 +95,7 @@ public class main {
                                             System.out.println("Invalid choice!");
                                     }
 
-                                } else if (role.equalsIgnoreCase("Customer")) {
+                                } else if (role.equalsIgnoreCase("Staff")) {
                                     System.out.println("\n===== STAFF DASHBOARD =====");
                                     System.out.println("Welcome STAFF!");
                                     System.out.println("1");
